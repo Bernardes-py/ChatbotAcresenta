@@ -14,13 +14,13 @@ const runner = new BotRunner({
 })
 
 async function demo() {
-  const ctx = await runner.activate({ ticketId: 'T-001', firstName: 'Cliente' })
+  const ctx = await runner.activate({ ticketId: 'T-001', firstName: 'Cliente', source: 'default' })
   const msg1: UserMessage = { type: 'button', id: 'ATENDENTE' }
   await runner.handle(ctx, msg1)
   const msg2: UserMessage = { type: 'button', id: 'COMERCIAL' }
   await runner.handle(ctx, msg2)
   if (process.env.DEMO_BROKER === '1') {
-    const ctx2 = await runner.activate({ ticketId: 'T-002', firstName: 'Cliente' })
+    const ctx2 = await runner.activate({ ticketId: 'T-002', firstName: 'Cliente', source: 'default' })
     const msgB: UserMessage = { type: 'button', id: 'VALOR_1' }
     await runner.handle(ctx2, msgB)
   }

@@ -1,17 +1,30 @@
-export type MenuOptionId = 'VALOR_1' | 'VALOR_2' | 'VALOR_3' | 'ATENDENTE'
+export type MenuOptionId =
+  | 'VALOR_1'
+  | 'VALOR_2'
+  | 'VALOR_3'
+  | 'ATENDENTE'
+  | 'AGENDAR'
+  | 'FALAR_CORRETOR'
+  | 'OUTRAS_OPCOES'
+
 export type SectorId = 'FINANCEIRO' | 'COMERCIAL' | 'ADMINISTRATIVO'
+export type ScheduleOptionId = 'HORARIO_1' | 'HORARIO_2' | 'HORARIO_3'
 
 export type BotState =
   | 'INIT'
+  | 'CRM_MENU'
   | 'MAIN_MENU'
   | 'AGENT_SUBMENU'
+  | 'CRM_BAIRRO'
+  | 'SCHEDULE_MENU'
   | 'BROKER_MESSAGE'
   | 'WAITING_BROKER'
   | 'FINALIZED'
 
 export type UserMessage =
-  | { type: 'activate'; ticketId: string; firstName: string }
-  | { type: 'button'; id: MenuOptionId | SectorId }
+  | { type: 'activate'; ticketId: string; firstName: string; source?: 'crm' | 'default' }
+  | { type: 'button'; id: MenuOptionId | SectorId | ScheduleOptionId }
+  | { type: 'text'; text: string }
 
 export type Button = { id: string; title: string }
 
@@ -27,6 +40,9 @@ export type Conversation = {
   firstName: string
   ticketId: string
   invalidAttempts: number
+  source: 'crm' | 'default'
+  bairro?: string
+  schedule?: ScheduleOptionId
 }
 
 export type TicketService = {

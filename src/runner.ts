@@ -8,7 +8,7 @@ export class BotRunner {
     private readonly services: { logger: Logger; messaging: MessagingService; tickets: TicketService; timer: Timer }
   ) {}
 
-  async activate(input: { ticketId: string; firstName: string }) {
+  async activate(input: { ticketId: string; firstName: string; source?: 'crm' | 'default' }) {
     const { context, actions } = this.engine.start(input)
     await this.execute(context.ticketId, actions)
     return context
@@ -21,7 +21,7 @@ export class BotRunner {
   }
 
   private async withTimeout<T>(p: Promise<T>) {
-    const t = new Promise<never>((_, reject) =>
+    const t = new Promise<never>((_resolve, reject) =>
       setTimeout(() => reject(new Error('timeout')), config.guardMs)
     )
     return Promise.race([p, t]) as Promise<T>

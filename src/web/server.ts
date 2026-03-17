@@ -118,9 +118,12 @@ function html(): string {
     <div id="log" class="chat-log"></div>
     <div class="composer">
       <input id="nome" placeholder="Nome do cliente" />
+      <input id="texto" placeholder="Mensagem (texto)" />
       <label class="muted" style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="espera-curta" /> Espera curta</label>
       <button id="ativar" class="btn">Ativar</button>
       <button id="ativar-broker" class="btn">Ativar Corretor</button>
+      <button id="ativar-crm" class="btn">Ativar CRM</button>
+      <button id="enviar-texto" class="btn">Enviar Texto</button>
     </div>
   </section>
   <aside class="panel aside">
@@ -205,8 +208,22 @@ async function sendButton(id) {
   }
 }
 
+async function sendText() {
+  if (!ticketId) return
+  const text = document.getElementById('texto').value || ''
+  if (!text) return
+  document.getElementById('texto').value = ''
+  try {
+    await fetch('/text', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ ticketId, text }) })
+  } finally {
+    await poll()
+  }
+}
+
 document.getElementById('ativar').onclick = () => activate('agent')
 document.getElementById('ativar-broker').onclick = () => activate('broker')
+document.getElementById('ativar-crm').onclick = () => activate('crm')
+document.getElementById('enviar-texto').onclick = () => sendText()
 </script>
 </html>`
 }
@@ -223,7 +240,8 @@ const server = http.createServer(async (req, res) => {
       const id = 'T-' + Date.now().toString(36)
       const prev = process.env.WAIT_MS_OVERRIDE
       if (body.esperaCurta) process.env.WAIT_MS_OVERRIDE = '5000'
-      const ctx = await runner.activate({ ticketId: id, firstName })
+      const source = body.kind === 'crm' ? 'crm' : 'default'
+      const ctx = await runner.activate({ ticketId: id, firstName, source })
       if (body.kind === 'broker') {
         const msg: UserMessage = { type: 'button', id: 'VALOR_1' as any }
         await runner.handle(ctx, msg)
@@ -239,6 +257,16 @@ const server = http.createServer(async (req, res) => {
       const ctx = contexts.get(id)
       if (!ctx) return send(res, 404, { error: 'ticket not found' })
       const msg: UserMessage = { type: 'button', id: btnId as any }
+      await runner.handle(ctx, msg)
+      return send(res, 200, { ok: true })
+    }
+    if (req.method === 'POST' && url.pathname === '/text') {
+      const body = await parseBody(req)
+      const id = String(body.ticketId)
+      const text = String(body.text ?? '')
+      const ctx = contexts.get(id)
+      if (!ctx) return send(res, 404, { error: 'ticket not found' })
+      const msg: UserMessage = { type: 'text', text }
       await runner.handle(ctx, msg)
       return send(res, 200, { ok: true })
     }
@@ -258,6 +286,5 @@ const server = http.createServer(async (req, res) => {
 
 const PORT = Number(process.env.PORT ?? 3000)
 server.listen(PORT, () => {
-  // eslint-disable-next-line no-console
   console.log('Servidor iniciado em http://localhost:' + PORT)
 })
